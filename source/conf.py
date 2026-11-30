@@ -9,8 +9,8 @@
 project = 'Parachrsnp'
 copyright = '2026, Junpeng Ma'
 author = 'Junpeng Ma'
-version = '1.2'
-release = '1.2'
+version = '0.1.2'
+release = '0.1.2'
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration

@@ -1,6 +1,6 @@
 # ParaChrSNP
 
-Current release: **v1.2**. Existing cohort VCFs can enter population-genomic
+Current release: **v0.1.2**. Existing cohort VCFs can enter population-genomic
 analyses directly through `Snakefile.downstream`.
 
 [![Documentation Status](https://readthedocs.org/projects/parachrsnp/badge/?version=latest)](https://parachrsnp.readthedocs.io/en/latest/)
@@ -72,7 +72,7 @@ memory resources.
 
 ## Changelog
 
-### v1.2
+### v0.1.2
 
 - Fixed SnpEff annotation when the host's `JAVA_HOME` points to Java 11.
 

@@ -21,7 +21,7 @@ cd ParaChrSNP
 
 ### 方式一：从项目官网下载
 
-通过官网 HTTPS 链接下载镜像。
+中国大陆地区的用户推荐使用以下命令，通过官网 HTTPS 链接下载镜像。
 
 ```bash
 apptainer pull ParaChrSNP.sif https://www.majunpeng.com/ParaChrSNP/ParaChrSNP.sif

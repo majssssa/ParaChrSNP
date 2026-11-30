@@ -40,7 +40,8 @@ Choose either download source. Both commands save the image as
 
 ### Option 1: Project website
 
-Download the image directly from the ParaChrSNP website.
+For users in mainland China, we recommend downloading the image directly from
+the ParaChrSNP website with the command below.
 
 ```bash
 apptainer pull ParaChrSNP.sif https://www.majunpeng.com/ParaChrSNP/ParaChrSNP.sif

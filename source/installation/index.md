@@ -35,25 +35,34 @@ cd ParaChrSNP
 
 ## Download the container
 
-Download the released Singularity/Apptainer image.
+Choose either download source. Both commands save the image as
+`ParaChrSNP.sif`, which is the filename used in the example configuration.
+
+### Option 1: Project website
+
+Download the image directly from the ParaChrSNP website.
 
 ```bash
-singularity pull \
-    ParaChrSNP.sif \
-    http://www.majunpeng.com/ParaChrSNP/ParaChrSNP.sif
+apptainer pull ParaChrSNP.sif https://www.majunpeng.com/ParaChrSNP/ParaChrSNP.sif
+
+# ParaChrSNP.sif: local output filename.
+# HTTPS URL: direct link to the SIF on the project website.
 ```
 
-- `singularity pull`: downloads a container image.
-- `ParaChrSNP.sif`: local output name of the container.
-- The final argument is the image download address.
+### Option 2: GitHub Container Registry
 
-Apptainer can be used instead of Singularity.
+Pull the public SIF from GHCR. No GitHub login is required.
 
 ```bash
-apptainer pull \
-    ParaChrSNP.sif \
-    http://www.majunpeng.com/ParaChrSNP/ParaChrSNP.sif
+apptainer pull ParaChrSNP.sif oras://ghcr.io/majssssa/parachrsnp:0.1.2
+
+# ParaChrSNP.sif: local output filename.
+# oras://: pulls the native SIF from the container registry.
+# 0.1.2: the image tag.
 ```
+
+With Singularity, use `singularity pull`. The GHCR option requires a version
+that supports `oras://`.
 
 ## Configure the container path
 

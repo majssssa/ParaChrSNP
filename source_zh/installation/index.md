@@ -17,15 +17,33 @@ cd ParaChrSNP
 
 ## 获取容器
 
-下载安装页发布的镜像，并保存为配置文件要求的 `ParaChrSNP.sif`。
+以下两种方式任选其一。下载后的文件名均为 `ParaChrSNP.sif`，与示例配置一致。
+
+### 方式一：从项目官网下载
+
+通过官网 HTTPS 链接下载镜像。
 
 ```bash
-singularity pull ParaChrSNP.sif http://www.majunpeng.com/ParaChrSNP/ParaChrSNP.sif
+apptainer pull ParaChrSNP.sif https://www.majunpeng.com/ParaChrSNP/ParaChrSNP.sif
 
-# singularity pull: 下载 Singularity 镜像；也可使用 apptainer pull。
-# ParaChrSNP.sif: 本地镜像文件名，必须与 container.image 一致。
-# URL: 项目提供的容器下载地址。
+# ParaChrSNP.sif: 保存到本地的镜像文件名。
+# HTTPS 地址: 项目官网的 SIF 下载直链。
 ```
+
+### 方式二：从 GitHub Container Registry 下载
+
+从 GHCR 拉取公开镜像，无需登录 GitHub。
+
+```bash
+apptainer pull ParaChrSNP.sif oras://ghcr.io/majssssa/parachrsnp:0.1.2
+
+# ParaChrSNP.sif: 保存到本地的镜像文件名。
+# oras://: 从镜像仓库拉取原生 SIF。
+# 0.1.2: 指定镜像版本标签。
+```
+
+使用 Singularity 时可将命令改为 `singularity pull`。从 GHCR 下载需要支持
+`oras://` 的版本。
 
 如果本机已有同名旧镜像，不能只凭文件名判断是否为新版。下载后检查关键程序；预期新版 minibwa 为 `0.6-r416`，并包含 samblaster。
 

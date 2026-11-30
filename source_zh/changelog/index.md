@@ -2,6 +2,12 @@
 
 这里记录当前仓库中对用户可见的重要变更。v0.1.1 之前的日期条目是开发里程碑。
 
+## 待发布
+
+- SnpEff 建库和 SNP/INDEL 注释使用容器内的 Java，避免继承宿主机的 `JAVA_HOME`
+  导致版本冲突。
+- 容器构建配方增加 SnpEff 启动检查。
+
 ## v0.1.1 - 2026-11-17
 
 - 新增 `Snakefile.downstream` 和 `config.downstream.example.yaml`，直接从已有

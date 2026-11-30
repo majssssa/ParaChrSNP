@@ -321,6 +321,9 @@ At least three configured samples are required.
 
 ## SnpEff variant annotation
 
+With the ParaChrSNP container, the workflow uses the Java installed in the
+image for SnpEff, independently of the host's `JAVA_HOME`.
+
 SnpEff predicts variant effects on genes, transcripts, proteins, and other
 annotated features. ParaChrSNP builds a custom SnpEff database from the
 configured FASTA and GFF3/GTF file before annotation. Reference sequence

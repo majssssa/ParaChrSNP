@@ -4,6 +4,12 @@ This page summarizes user-visible ParaChrSNP changes reflected in the current
 repository. Dates describe repository development milestones rather than a
 formal semantic-version release series before v0.1.1.
 
+## Unreleased
+
+- SnpEff database building and SNP/INDEL annotation use the Java runtime in
+  the container, preventing compatibility errors from an inherited `JAVA_HOME`.
+- Added a SnpEff startup check to the container build recipe.
+
 ## v0.1.1 - 2026-11-17
 
 - Added `Snakefile.downstream` and `config.downstream.example.yaml` for

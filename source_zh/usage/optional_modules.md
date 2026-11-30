@@ -184,6 +184,8 @@ params:
 
 ## SnpEff：变异功能注释
 
+使用 ParaChrSNP 容器时，流程调用镜像内的 Java 运行 SnpEff，宿主机的 `JAVA_HOME` 不影响该步骤。
+
 SnpEff 根据基因结构预测 SNP/INDEL 对基因、转录本及蛋白的影响。流程先从参考 FASTA 和 GFF3/GTF 构建自定义数据库。FASTA、注释和 VCF 必须来自**同一组装版本**，序列 ID 也要完全一致，否则预测会误导。
 
 ```yaml

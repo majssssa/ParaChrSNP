@@ -96,6 +96,7 @@ EOF
     samtools --version | head -n 1
     samblaster --help 2>&1 | head -n 1
     gatk --version
+    env -u JAVA_HOME /opt/conda/envs/parachrsnp/bin/snpEff -version || exit 1
     find /opt/conda/envs/parachrsnp/share -path '*beagle*' -name 'beagle*.jar' | head -n 1 | grep -q beagle
     fastp --version
     cnvnator -version 2>&1 | head -n 1 || cnvnator 2>&1 | head -n 1

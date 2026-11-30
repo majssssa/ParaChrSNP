@@ -72,6 +72,10 @@ memory resources.
 
 ## Changelog
 
+### Unreleased
+
+- Fixed SnpEff annotation when the host's `JAVA_HOME` points to Java 11.
+
 ### v0.1.1
 
 - Added an independent VCF-only downstream workflow and configuration.

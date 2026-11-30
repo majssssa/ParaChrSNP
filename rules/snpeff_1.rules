@@ -1,0 +1,214 @@
+# 原始规则：rules/snpeff.rules。
+# 修改要求：隔离容器内 SnpEff 与宿主机 JAVA_HOME，避免载入旧版 Java。
+
+import os
+
+# 工作流容器的 PATH 已优先指向镜像中的 Conda 环境。
+SNPEFF_IN_CONTAINER = (
+    workflow.use_singularity
+    or os.environ.get("APPTAINER_CONTAINER")
+    or os.environ.get("SINGULARITY_CONTAINER")
+)
+SNPEFF_JAVA_ENV = "env -u JAVA_HOME" if SNPEFF_IN_CONTAINER else ""
+
+rule snpeff_prepare_database:
+    input:
+        fasta=lambda wildcards: config["params"]["snpeff"]["genome_fasta"],
+        annotation=lambda wildcards: config["params"]["snpeff"]["annotation_file"]
+    output:
+        fasta=f"{config['params']['snpeff']['data_dir']}/{config['params']['snpeff']['genome_name']}/sequences.fa",
+        genes=f"{config['params']['snpeff']['data_dir']}/{config['params']['snpeff']['genome_name']}/genes.gff",
+        config_file=config["params"]["snpeff"]["config_file"]
+    params:
+        genome_name=config["params"]["snpeff"]["genome_name"],
+        data_dir=config["params"]["snpeff"]["data_dir"],
+        data_dir_abs=lambda wildcards: os.path.abspath(config["params"]["snpeff"]["data_dir"]),
+        chromosomes=lambda wildcards: "\t".join(config["chromosomes"])
+    log:
+        "logs/snpeff/prepare_database.log"
+    shell:
+        """
+        mkdir -p {params.data_dir}/{params.genome_name} $(dirname {output.config_file}) logs/snpeff
+
+        python3 - {input.fasta} {input.annotation} {output.fasta} {output.genes} "{params.chromosomes}" <<'PY'
+import gzip
+import sys
+
+fasta_in, gff_in, fasta_out, gff_out, chrom_text = sys.argv[1:6]
+keep = set(chrom_text.split("\t"))
+
+def open_text(path, mode="rt"):
+    if path.endswith(".gz"):
+        return gzip.open(path, mode, encoding="utf-8", errors="replace")
+    return open(path, mode, encoding="utf-8", errors="replace")
+
+with open_text(fasta_in) as fin, open(fasta_out, "w", encoding="utf-8") as fout:
+    write_record = False
+    for line in fin:
+        if line.startswith(">"):
+            seq_id = line[1:].split()[0]
+            write_record = seq_id in keep
+        if write_record:
+            fout.write(line)
+
+with open_text(gff_in) as fin, open(gff_out, "w", encoding="utf-8") as fout:
+    for line in fin:
+        if line.startswith("#"):
+            fout.write(line)
+            continue
+        fields = line.split("\t", 1)
+        if fields and fields[0] in keep:
+            fout.write(line)
+PY
+
+        cat > {output.config_file} <<EOF
+data.dir = {params.data_dir_abs}
+{params.genome_name}.genome : {params.genome_name}
+EOF
+        echo "Prepared SnpEff database files for {params.genome_name}" > {log}
+        """
+
+
+rule snpeff_build_database:
+    input:
+        fasta=f"{config['params']['snpeff']['data_dir']}/{config['params']['snpeff']['genome_name']}/sequences.fa",
+        genes=f"{config['params']['snpeff']['data_dir']}/{config['params']['snpeff']['genome_name']}/genes.gff",
+        config_file=config["params"]["snpeff"]["config_file"]
+    output:
+        predictor=f"{config['params']['snpeff']['data_dir']}/{config['params']['snpeff']['genome_name']}/snpEffectPredictor.bin",
+        done=config["params"]["snpeff"].get("database_done", "annotation/snpeff_db.done")
+    params:
+        java_env=SNPEFF_JAVA_ENV,
+        executable=config["params"]["snpeff"].get("executable", "snpEff"),
+        genome_name=config["params"]["snpeff"]["genome_name"],
+        data_dir=config["params"]["snpeff"]["data_dir"],
+        data_dir_abs=lambda wildcards: os.path.abspath(config["params"]["snpeff"]["data_dir"]),
+        java_options=lambda wildcards, threads: java_options_with_active_processors(
+            config["params"]["snpeff"].get("java_options", ""),
+            threads
+        ),
+        check_options=config["params"]["snpeff"].get("build_check_options", "-noCheckCds -noCheckProtein"),
+        annotation_format=config["params"]["snpeff"].get("annotation_format", "gff3")
+    log:
+        "logs/snpeff/build_database.log"
+    threads:
+        int(config["params"]["snpeff"].get("threads", 1))
+    shell:
+        """
+        mkdir -p $(dirname {output.done}) logs/snpeff
+        rm -f {output.done}
+
+        if [ "{params.annotation_format}" = "gff3" ]; then
+            build_flag="-gff3"
+        elif [ "{params.annotation_format}" = "gtf" ]; then
+            build_flag="-gtf22"
+        else
+            echo "Unsupported SnpEff annotation_format: {params.annotation_format}. Use gff3 or gtf." > {log}
+            exit 1
+        fi
+
+        {params.java_env} {params.executable} {params.java_options} build \
+            -c {input.config_file} \
+            -dataDir {params.data_dir_abs} \
+            $build_flag \
+            {params.check_options} \
+            -v {params.genome_name} \
+            > {log} 2>&1
+
+        test -s {output.predictor}
+        touch {output.done}
+        """
+
+
+rule snpeff_annotate_snp:
+    input:
+        vcf="result_vcfs/combined.snp.filtered.vcf.gz",
+        db_done=config["params"]["snpeff"].get("database_done", "annotation/snpeff_db.done"),
+        config_file=config["params"]["snpeff"]["config_file"]
+    output:
+        vcf=config["params"]["snpeff"].get("output_prefix", "annotation/combined") + ".snp.snpeff.vcf.gz",
+        tbi=config["params"]["snpeff"].get("output_prefix", "annotation/combined") + ".snp.snpeff.vcf.gz.tbi",
+        html=config["params"]["snpeff"].get("output_prefix", "annotation/combined") + ".snp.snpeff.html",
+        genes=config["params"]["snpeff"].get("output_prefix", "annotation/combined") + ".snp.snpeff.genes.txt"
+    params:
+        java_env=SNPEFF_JAVA_ENV,
+        executable=config["params"]["snpeff"].get("executable", "snpEff"),
+        genome_name=config["params"]["snpeff"]["genome_name"],
+        data_dir=config["params"]["snpeff"]["data_dir"],
+        data_dir_abs=lambda wildcards: os.path.abspath(config["params"]["snpeff"]["data_dir"]),
+        java_options=lambda wildcards, threads: java_options_with_active_processors(
+            config["params"]["snpeff"].get("java_options", ""),
+            threads
+        ),
+        extra=config["params"]["snpeff"].get("extra", "")
+    threads:
+        int(config["params"]["snpeff"].get("threads", 1))
+    log:
+        "logs/snpeff/annotate_snp.log"
+    shell:
+        """
+        mkdir -p $(dirname {output.vcf}) logs/snpeff
+        {params.java_env} {params.executable} {params.java_options} \
+            -c {input.config_file} \
+            -dataDir {params.data_dir_abs} \
+            -v \
+            -stats {output.html} \
+            {params.extra} \
+            {params.genome_name} \
+            {input.vcf} \
+            2> {log} \
+            | bgzip -c > {output.vcf}
+
+        tabix -f -p vcf {output.vcf}
+        test -s {output.vcf}
+        test -s {output.tbi}
+        test -s {output.html}
+        test -s {output.genes}
+        """
+
+
+rule snpeff_annotate_indel:
+    input:
+        vcf="result_vcfs/combined.indel.filtered.vcf.gz",
+        db_done=config["params"]["snpeff"].get("database_done", "annotation/snpeff_db.done"),
+        config_file=config["params"]["snpeff"]["config_file"]
+    output:
+        vcf=config["params"]["snpeff"].get("output_prefix", "annotation/combined") + ".indel.snpeff.vcf.gz",
+        tbi=config["params"]["snpeff"].get("output_prefix", "annotation/combined") + ".indel.snpeff.vcf.gz.tbi",
+        html=config["params"]["snpeff"].get("output_prefix", "annotation/combined") + ".indel.snpeff.html",
+        genes=config["params"]["snpeff"].get("output_prefix", "annotation/combined") + ".indel.snpeff.genes.txt"
+    params:
+        java_env=SNPEFF_JAVA_ENV,
+        executable=config["params"]["snpeff"].get("executable", "snpEff"),
+        genome_name=config["params"]["snpeff"]["genome_name"],
+        data_dir=config["params"]["snpeff"]["data_dir"],
+        data_dir_abs=lambda wildcards: os.path.abspath(config["params"]["snpeff"]["data_dir"]),
+        java_options=lambda wildcards, threads: java_options_with_active_processors(
+            config["params"]["snpeff"].get("java_options", ""),
+            threads
+        ),
+        extra=config["params"]["snpeff"].get("extra", "")
+    threads:
+        int(config["params"]["snpeff"].get("threads", 1))
+    log:
+        "logs/snpeff/annotate_indel.log"
+    shell:
+        """
+        mkdir -p $(dirname {output.vcf}) logs/snpeff
+        {params.java_env} {params.executable} {params.java_options} \
+            -c {input.config_file} \
+            -dataDir {params.data_dir_abs} \
+            -v \
+            -stats {output.html} \
+            {params.extra} \
+            {params.genome_name} \
+            {input.vcf} \
+            2> {log} \
+            | bgzip -c > {output.vcf}
+
+        tabix -f -p vcf {output.vcf}
+        test -s {output.vcf}
+        test -s {output.tbi}
+        test -s {output.html}
+        test -s {output.genes}
+        """

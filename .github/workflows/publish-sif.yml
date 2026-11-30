@@ -1,0 +1,45 @@
+name: Publish SIF to GHCR
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-sif.yml]
+
+permissions:
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      IMAGE_URI: oras://ghcr.io/majssssa/parachrsnp:0.1.2
+      SIF_SHA256: ac11859abd45a47ec5195d0310b9ae8210cf869123818d688a38d0a3a2f4b100
+    steps:
+      - name: Install Apptainer
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            --output /tmp/apptainer.deb \
+            https://github.com/apptainer/apptainer/releases/download/v1.4.5/apptainer_1.4.5_amd64.deb
+          sudo apt-get update
+          sudo apt-get install -y /tmp/apptainer.deb
+      - name: Download and verify the released image
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            --output ParaChrSNP.sif \
+            https://www.majunpeng.com/ParaChrSNP/ParaChrSNP.sif
+          printf '%s  %s\n' "$SIF_SHA256" ParaChrSNP.sif | sha256sum --check
+          apptainer sif list ParaChrSNP.sif
+      - name: Publish the native SIF
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          authfile="$RUNNER_TEMP/parachrsnp-ghcr-auth.json"
+          trap 'rm -f "$authfile"' EXIT
+          printf '%s\n' "$GHCR_TOKEN" |
+            apptainer registry login --authfile "$authfile" \
+              --username "$GITHUB_ACTOR" --password-stdin oras://ghcr.io
+          apptainer push --authfile "$authfile" ParaChrSNP.sif "$IMAGE_URI"
+          apptainer pull --authfile "$authfile" ParaChrSNP-ghcr.sif "$IMAGE_URI"
+          printf '%s  %s\n' "$SIF_SHA256" ParaChrSNP-ghcr.sif | sha256sum --check

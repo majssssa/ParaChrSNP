@@ -12,7 +12,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 120
     env:
       IMAGE_URI: oras://ghcr.io/majssssa/parachrsnp:0.1.2
       SIF_SHA256: ac11859abd45a47ec5195d0310b9ae8210cf869123818d688a38d0a3a2f4b100
@@ -23,11 +23,12 @@ jobs:
             --output /tmp/apptainer.deb \
             https://github.com/apptainer/apptainer/releases/download/v1.4.5/apptainer_1.4.5_amd64.deb
           sudo apt-get update
-          sudo apt-get install -y /tmp/apptainer.deb
+          sudo apt-get install -y /tmp/apptainer.deb aria2
       - name: Download and verify the released image
         run: |
-          curl --fail --silent --show-error --location --retry 3 \
-            --output ParaChrSNP.sif \
+          aria2c --continue=true --max-connection-per-server=16 --split=16 \
+            --min-split-size=16M --max-tries=5 --retry-wait=5 \
+            --summary-interval=30 --download-result=full --out=ParaChrSNP.sif \
             https://www.majunpeng.com/ParaChrSNP/ParaChrSNP.sif
           printf '%s  %s\n' "$SIF_SHA256" ParaChrSNP.sif | sha256sum --check
           apptainer sif list ParaChrSNP.sif

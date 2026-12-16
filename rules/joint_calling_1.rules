@@ -1,0 +1,113 @@
+# 原始文件：rules/joint_calling.rules。修改要求：按调用器选用独立 gVCF 路径和 GLnexus 预设。
+# Author: Junpeng Ma 1527552938@qq.com
+# GLnexus模式使用scripts/glnexus_cli对每条染色体的GVCF进行联合分型。
+# 原有genomicsdb和combine_gvcfs模式保持不变。
+
+if JOINT_CALLING_METHOD == "combine_gvcfs":
+
+    rule joint_calling:
+        input:
+            ref=config["reference"],
+            gvcf="combined.g.vcf.gz"
+        output:
+            vcf="result_vcfs/combined.vcf.gz"
+        log:
+            "logs/gatk/genotypegvcfs.log"
+        threads:
+            int(JOINT_CALLING_CONFIG.get("genotype_threads", 1))
+        params:
+            java_options=lambda wildcards, threads: java_options_with_active_processors(
+                config["params"]["genotype_gvcfs"]["java_options"],
+                threads
+            )
+        shell:
+            "gatk {params.java_options} GenotypeGVCFs -R {input.ref} -V {input.gvcf} -O {output.vcf} 2> {log}"
+
+elif JOINT_CALLING_METHOD == "glnexus":
+
+    rule glnexus_chrom:
+        input:
+            gvcfs=lambda wildcards: expand(
+                GVCF_PATTERN,
+                sample=config["samples"],
+                chrom=wildcards.chrom,
+            )
+        output:
+            vcf="result_vcfs/by_chrom/{chrom}.glnexus.vcf.gz",
+            tbi="result_vcfs/by_chrom/{chrom}.glnexus.vcf.gz.tbi"
+        log:
+            "logs/glnexus/{chrom}.log"
+        threads:
+            int(JOINT_CALLING_CONFIG.get("glnexus_threads", 4))
+        params:
+            executable=JOINT_CALLING_CONFIG.get("glnexus_executable", "scripts/glnexus_cli"),
+            glnexus_config=GLNEXUS_PRESET
+        shell:
+            """
+            mkdir -p result_vcfs/by_chrom logs/glnexus glnexus_tmp
+            scratch=$(mktemp -d glnexus_tmp/job.XXXXXXXX)
+            trap 'rm -rf -- "$scratch"' EXIT
+
+            {params.executable:q} \
+                --config {params.glnexus_config:q} \
+                --threads {threads} \
+                --dir "$scratch/db" \
+                {input.gvcfs:q} \
+                2> {log} \
+            | bcftools view -Oz -o {output.vcf} \
+                >> {log} 2>&1
+
+            tabix -f -p vcf {output.vcf} >> {log} 2>&1
+            """
+
+    rule joint_calling:
+        input:
+            vcfs=expand(
+                "result_vcfs/by_chrom/{chrom}.glnexus.vcf.gz",
+                chrom=config["chromosomes"],
+            )
+        output:
+            vcf="result_vcfs/combined.vcf.gz"
+        log:
+            "logs/glnexus/concat.log"
+        threads:
+            int(JOINT_CALLING_CONFIG.get("glnexus_concat_threads", 1))
+        shell:
+            """
+            mkdir -p result_vcfs logs/glnexus
+            bcftools concat \
+                -Oz \
+                -o {output.vcf} \
+                {input.vcfs:q} \
+                > {log} 2>&1
+            """
+
+elif JOINT_CALLING_METHOD == "genomicsdb":
+
+    rule joint_calling:
+        input:
+            vcfs=expand("result_vcfs/by_chrom/{chrom}.vcf.gz", chrom=config["chromosomes"])
+        output:
+            vcf="result_vcfs/combined.vcf.gz"
+        log:
+            "logs/gatk/gather_genotyped_chroms.log"
+        threads:
+            int(JOINT_CALLING_CONFIG.get("gather_threads", 1))
+        params:
+            java_options=lambda wildcards, threads: java_options_with_active_processors(
+                JOINT_CALLING_CONFIG.get(
+                    "gather_java_options",
+                    config["params"]["combine_vcf"]["java_options"],
+                ),
+                threads
+            ),
+            inputs=lambda wildcards, input: " ".join(f"-I {vcf}" for vcf in input.vcfs)
+        shell:
+            """
+            mkdir -p logs/gatk result_vcfs
+
+            gatk {params.java_options} GatherVcfs \
+                {params.inputs} \
+                -O {output.vcf} \
+                > {log} 2>&1
+            """

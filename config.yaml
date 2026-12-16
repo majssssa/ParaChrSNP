@@ -50,6 +50,13 @@ params:
     fastp:
         fastp_threads: 4
 
+    # gatk (default) or deepvariant. DeepVariant requires GLnexus.
+    variant_caller: "gatk"
+    deepvariant:
+        image: "deepvariant_1.10.0.sif"
+        model_type: "WGS"  # WGS or WES
+        threads: 4
+
     haplotype_caller:
         threads: 4
         native_pair_hmm_threads: 4
@@ -70,7 +77,7 @@ params:
         method: "glnexus"
         # method可选：genomicsdb、combine_gvcfs或glnexus。
         glnexus_executable: "scripts/glnexus_cli"
-        glnexus_config: "gatk"
+        glnexus_config: "auto"  # gatk / DeepVariantWGS / DeepVariantWES
         glnexus_threads: 16
         glnexus_concat_threads: 32
         reader_threads: 16

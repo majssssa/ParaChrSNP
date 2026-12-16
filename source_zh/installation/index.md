@@ -2,6 +2,8 @@
 
 ParaChrSNP 面向 64 位 Linux，推荐使用 Singularity/Apptainer 容器运行。开始前需准备 Git、宿主机上的 Snakemake、Singularity 或 Apptainer，以及容纳 FASTQ、BAM、GVCF、VCF 和临时文件的磁盘空间。实际 CPU、内存需求取决于基因组大小、深度和样本数。
 
+[DeepVariant 模式](../usage/deepvariant.md)沿用 ParaChrSNP 主镜像（标签 `0.1.2`），还需下载 GLnexus 和单独的 DeepVariant CPU 镜像。仅运行 GATK 时无需下载 DeepVariant。
+
 ## 获取流程代码
 
 下载仓库并进入根目录；后续命令均在此目录运行。

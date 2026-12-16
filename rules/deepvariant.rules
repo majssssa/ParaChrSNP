@@ -1,0 +1,90 @@
+# Author: Junpeng Ma 1527552938@qq.com
+# 原始规则：rules/precheck_1.rules、rules/haplo_1.rules。
+# 修改要求：在各自镜像内验证 DeepVariant 和 GLnexus，再按样本与染色体并行调用。
+
+rule deepvariant_version:
+    output:
+        "reports/deepvariant.version.txt"
+    log:
+        "logs/deepvariant/version.log"
+    container:
+        DV_IMAGE
+    params:
+        image=DV_IMAGE
+    shell:
+        """
+        PYTHONNOUSERSITE=1 PYTHONPATH= /opt/deepvariant/bin/run_deepvariant --version > {output:q} 2> {log:q}
+        """
+
+
+rule precheck:
+    input:
+        config=ACTIVE_CONFIGFILE,
+        script="scripts/precheck_1.py",
+        version="reports/deepvariant.version.txt"
+    output:
+        done="reports/precheck.done",
+        tsv="reports/precheck.tsv",
+        html="reports/precheck.html"
+    log:
+        "logs/precheck/precheck.log"
+    params:
+        executable=JOINT_CALLING_CONFIG["glnexus_executable"],
+        preset=GLNEXUS_PRESET
+    shell:
+        """
+        (
+            cat {input.version:q}
+            {params.executable:q} --help > logs/precheck/glnexus.txt 2>&1 || {{
+                cat logs/precheck/glnexus.txt >&2
+                exit 1
+            }}
+            grep -w {params.preset:q} logs/precheck/glnexus.txt || {{
+                echo "Check GLnexus executable and preset: {params.preset}" >&2
+                exit 1
+            }}
+            python3 {input.script:q} --config {input.config:q} --out-tsv {output.tsv:q} \
+                --out-html {output.html:q} --done {output.done:q}
+        ) > {log:q} 2>&1
+        """
+
+
+rule deepvariant:
+    input:
+        precheck="reports/precheck.done",
+        bam=BAM_PATH_PATTERN,
+        bai=BAM_INDEX_PATTERN,
+        ref=config["reference"],
+        fai=config["reference"] + ".fai",
+        # 下游 GATK SelectVariants 仍需字典，不能依赖旧版 HaplotypeCaller 顺带创建。
+        dictionary=reference_dict(config["reference"])
+    output:
+        gvcf=GVCF_PATTERN,
+        gvcf_index=GVCF_PATTERN + ".tbi",
+        vcf=GVCF_PATTERN.replace(".g.vcf.gz", ".vcf.gz"),
+        vcf_index=GVCF_PATTERN.replace(".g.vcf.gz", ".vcf.gz.tbi")
+    log:
+        "logs/deepvariant/{sample}.{chrom}.log"
+    threads:
+        DV_THREADS
+    container:
+        DV_IMAGE
+    params:
+        model=DV_MODEL,
+        image=DV_IMAGE
+    shell:
+        """
+        # DeepVariant 会记录环境变量。只传递运行所需的变量，避免宿主机环境进入日志。
+        # GNU parallel 的临时目录必须在镜像内可见，不能沿用宿主机的 TMPDIR。
+        scratch=$(mktemp -d "$PWD/gvcf/deepvariant/work.XXXXXXXX")
+        trap 'rm -rf -- "$scratch"' EXIT
+        env -i PATH="$PATH" HOME="$scratch" TMPDIR="$scratch" LANG=C.UTF-8 \
+            PYTHONNOUSERSITE=1 TF_USE_LEGACY_KERAS=1 OMP_NUM_THREADS=1 \
+            TF_NUM_INTRAOP_THREADS={threads} TF_NUM_INTEROP_THREADS=1 \
+            /opt/deepvariant/bin/run_deepvariant \
+            --model_type={params.model:q} --ref={input.ref:q} --reads={input.bam:q} \
+            --regions={wildcards.chrom:q} --sample_name={wildcards.sample:q} \
+            --output_gvcf={output.gvcf:q} --output_vcf={output.vcf:q} \
+            --num_shards={threads} --intermediate_results_dir="$scratch" \
+            --vcf_stats_report=false > {log:q} 2>&1
+        """

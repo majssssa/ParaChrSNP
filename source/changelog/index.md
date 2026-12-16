@@ -4,6 +4,12 @@ This page summarizes user-visible ParaChrSNP changes reflected in the current
 repository. Dates describe repository development milestones rather than a
 formal semantic-version release series before v0.1.1.
 
+## v0.2.0 - 2026-12-16
+
+- Added [DeepVariant WGS and WES](../usage/deepvariant.md) with a separate CPU image, preflight checks and model-specific GLnexus presets. GATK remains the default.
+- Added web caller selection, caller and model details in reports, explicit index tracking and a result verification tool.
+- Existing ParaChrSNP images remain compatible. Only DeepVariant runs need the extra image.
+
 ## v0.1.2 - 2026-11-30
 
 - SnpEff database building and SNP/INDEL annotation use the Java runtime in

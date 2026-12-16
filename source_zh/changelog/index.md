@@ -2,6 +2,12 @@
 
 这里记录当前仓库中对用户可见的重要变更。v0.1.1 之前的日期条目是开发里程碑。
 
+## v0.2.0 - 2026-12-16
+
+- 新增 [DeepVariant WGS 和 WES](../usage/deepvariant.md)，使用独立 CPU 镜像、工具预检和与模型匹配的 GLnexus 预设。默认调用器仍为 GATK。
+- 网页可选择调用器，报告增加调用器、模型与联合分型方式，流程跟踪索引，并提供结果核验工具。
+- 原 ParaChrSNP 主镜像继续可用，仅运行 DeepVariant 时才需要额外镜像。
+
 ## v0.1.2 - 2026-11-30
 
 - SnpEff 建库和 SNP/INDEL 注释使用容器内的 Java，避免继承宿主机的 `JAVA_HOME`

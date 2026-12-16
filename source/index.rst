@@ -2,7 +2,8 @@ ParaChrSNP
 ==========
 
 ParaChrSNP is a containerized Snakemake workflow for chromosome-wise SNP
-discovery and population-genomic analysis from paired-end resequencing data.
+discovery and population-genomic analysis from paired-end reads or deduplicated BAMs.
+Choose GATK HaplotypeCaller or :doc:`DeepVariant with GLnexus <usage/deepvariant>`.
 It connects read quality control, alignment, duplicate removal, per-sample and
 per-chromosome variant calling, cohort joint calling, filtering, annotation,
 format conversion, and optional population-genomic analyses in one workflow.
@@ -15,7 +16,7 @@ format conversion, and optional population-genomic analyses in one workflow.
 Performance benchmarks
 ----------------------
 
-ParaChrSNP was benchmarked with four plant genomes at 10x, 30x, 50x, and
+The GATK workflow was benchmarked with four plant genomes at 10x, 30x, 50x, and
 100x sequencing depths on a server with 512 GB RAM and 64 CPU cores. The
 table reports the observed running time in minutes (min).
 

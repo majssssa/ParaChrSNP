@@ -46,7 +46,9 @@ BAM 模式跳过 FASTQ 质控、fastp、比对和 samblaster；报告中不存�
 minibwa map → samblaster --removeDups → samtools sort
 ```
 
-主要 BAM 输出为 `duplicate_removed/{sample}.rmdup.bam`、其 `.bai` 索引以及 `{sample}.dup.txt`。GATK HaplotypeCaller 对每个样本、每条配置染色体单独生成 `gvcf/{sample}.{chrom}.g.vcf.gz`，便于并行计算。
+主要 BAM 输出为 `duplicate_removed/{sample}.rmdup.bam`、其 `.bai` 索引以及 `{sample}.dup.txt`。默认的 GATK HaplotypeCaller 对每个样本、每条配置染色体单独生成 `gvcf/{sample}.{chrom}.g.vcf.gz`，便于并行计算。
+
+设置 `params.variant_caller: deepvariant` 可改用 [DeepVariant 与 GLnexus](deepvariant.md)。此模式需要独立镜像，单样本 VCF、gVCF 和索引保存在 `gvcf/deepvariant/`。
 
 ## 联合分型模式
 
@@ -58,7 +60,7 @@ minibwa map → samblaster --removeDups → samtools sort
 | `genomicsdb` | 导入逐染色体 GVCF 到 GenomicsDB，再运行 GenotypeGVCFs | 容器中的 GATK |
 | `combine_gvcfs` | 兼容旧流程，适合小规模对照 | 容器中的 GATK |
 
-拟南芥 `config.test.yaml` 和项目主配置显式选择 `glnexus`；若从自建配置中省略此字段，Snakefile 当前的回退值仍是 `genomicsdb`，因此建议始终明确写出模式。
+拟南芥 `config.test.yaml` 和项目主配置显式选择 `glnexus`；省略此字段时，GATK 默认使用 `genomicsdb`，DeepVariant 只支持 `glnexus`。
 
 ```yaml
 params:
@@ -100,6 +102,7 @@ sample3    Population_B
 :maxdepth: 1
 :caption: 详细使用说明
 
+deepvariant
 optional_modules
 full_configuration
 downstream

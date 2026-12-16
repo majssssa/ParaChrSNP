@@ -4,6 +4,8 @@ ParaChrSNP 提供轻量级服务器端网页，用于选择数据、生成任务
 
 目前网页的自动样本检测只支持双端 FASTQ；`Types: bam` 请通过配置文件和命令行运行。
 
+在 **Variant Caller** 中可保留默认的 GATK HaplotypeCaller + GenomicsDB，或选择 **DeepVariant + GLnexus**。主镜像仍填入 **Container Image**。选择 DeepVariant 后，分别填写 **DeepVariant Image**、**Model**（WGS 或 WES）和 **Threads per job**，并提前安装 `scripts/glnexus_cli`。详见 [DeepVariant 教程](../usage/deepvariant.md)。
+
 ![ParaChrSNP Web 界面](web.png)
 
 ## 启动前检查

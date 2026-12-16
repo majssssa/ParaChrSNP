@@ -9,6 +9,10 @@ An older local file with the same name may lack samblaster, so verify the
 program versions using the Installation instructions before running. The
 GLnexus executable is downloaded in step 3 below.
 
+The example defaults to GATK. To use the same inputs with DeepVariant,
+follow the [DeepVariant tutorial](../usage/deepvariant.md) after preparing the
+files and GLnexus below.
+
 ## 1. Download and extract the example
 
 Download the example archive.

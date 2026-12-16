@@ -3,8 +3,8 @@
 project = "ParaChrSNP"
 copyright = "2026, Junpeng Ma"
 author = "Junpeng Ma 1527552938@qq.com"
-version = "0.1.2"
-release = "0.1.2"
+version = "0.2.0"
+release = "0.2.0"
 
 extensions = ["myst_parser"]
 myst_enable_extensions = ["colon_fence", "deflist"]

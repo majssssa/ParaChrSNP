@@ -1,0 +1,38 @@
+name: Publish ParaChrSNP v0.2.0
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/release-v0.2.0.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the verified tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: v0.2.0
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            exit 0
+          fi
+          gh release create "$RELEASE_TAG" --verify-tag --latest \
+            --title "ParaChrSNP $RELEASE_TAG" --notes-file - <<'NOTES'
+          ## DeepVariant and GLnexus
+
+          - Choose DeepVariant WGS or WES for paired FASTQ or deduplicated BAM input. Each sample and chromosome produces an indexed VCF and gVCF. GLnexus uses the matching model preset.
+          - Select the caller in the web interface and check the model and joint method in HTML and TSV reports.
+          - Check indexed results and cohort counts with `tests/verify_deepvariant.py`.
+
+          Existing configurations still use GATK HaplotypeCaller. The main ParaChrSNP SIF remains compatible. For DeepVariant, install the separate CPU image and GLnexus, then set `params.variant_caller` to `deepvariant` in `config.test.yaml`.
+
+          The four-sample Arabidopsis FASTQ example completed all 20 WGS calling jobs across five nuclear chromosomes. The cohort contained 1,576,906 records, with 1,345,873 SNPs and 220,219 INDELs in the split outputs. These figures describe software integration on the example dataset. Evaluating accuracy requires an independent truth set.
+
+          [English tutorial](https://github.com/majssssa/ParaChrSNP/blob/v0.2.0/source/usage/deepvariant.md) · [中文教程](https://github.com/majssssa/ParaChrSNP/blob/v0.2.0/source_zh/usage/deepvariant.md)
+          NOTES

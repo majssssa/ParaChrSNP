@@ -14,7 +14,11 @@ Before installing ParaChrSNP, prepare:
 - Singularity or Apptainer for running the container.
 - Enough storage for FASTQ, BAM, GVCF, VCF, and temporary files.
 - A reference genome in FASTA format.
-- Paired-end short-read data in compressed FASTQ format.
+- Paired-end short reads in compressed FASTQ format or sorted, deduplicated BAMs.
+
+For [DeepVariant](../usage/deepvariant.md) keep the main ParaChrSNP image
+(tag `0.1.2`), install GLnexus and download the separate DeepVariant CPU image.
+GATK-only projects do not need the second image.
 
 The required CPU count, memory, and storage depend on genome size, sequencing
 depth, sample number, and the selected joint-calling method. Large cohorts

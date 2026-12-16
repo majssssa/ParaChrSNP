@@ -1,0 +1,61 @@
+# 原始文件：rules/variant_select_1.rules。修改要求：显式跟踪 SelectVariants 生成的 Tabix 索引。
+# Author: Junpeng Ma 1527552938@qq.com
+SELECTED_SNP_VCF = (
+    "result_vcfs/combined.snp.filtered.vcf.gz"
+    if JOINT_CALLING_METHOD == "glnexus"
+    else "result_vcfs/combined.snp.vcf.gz"
+)
+SELECTED_INDEL_VCF = (
+    "result_vcfs/combined.indel.filtered.vcf.gz"
+    if JOINT_CALLING_METHOD == "glnexus"
+    else "result_vcfs/combined.indel.vcf.gz"
+)
+SELECT_LOG_NAMESPACE = "glnexus" if JOINT_CALLING_METHOD == "glnexus" else "gatk"
+
+
+rule snp_select:
+    input:
+        vcf="result_vcfs/combined.vcf.gz",
+        index="result_vcfs/combined.vcf.gz.tbi",
+        ref=config["reference"]
+    output:
+        vcf=SELECTED_SNP_VCF,
+        tbi=SELECTED_SNP_VCF + ".tbi"
+    log:
+        f"logs/{SELECT_LOG_NAMESPACE}/select/snp.log"
+    params:
+        extra="--select-type-to-include SNP"
+    shell:
+        """
+        mkdir -p $(dirname {log})
+        gatk --java-options "-XX:ActiveProcessorCount=1" SelectVariants \
+            -R {input.ref} \
+            {params.extra} \
+            -V {input.vcf} \
+            -O {output.vcf} \
+            > {log} 2>&1
+        """
+
+
+rule indel_select:
+    input:
+        vcf="result_vcfs/combined.vcf.gz",
+        index="result_vcfs/combined.vcf.gz.tbi",
+        ref=config["reference"]
+    output:
+        vcf=SELECTED_INDEL_VCF,
+        tbi=SELECTED_INDEL_VCF + ".tbi"
+    log:
+        f"logs/{SELECT_LOG_NAMESPACE}/select/indel.log"
+    params:
+        extra="--select-type-to-include INDEL"
+    shell:
+        """
+        mkdir -p $(dirname {log})
+        gatk --java-options "-XX:ActiveProcessorCount=1" SelectVariants \
+            -R {input.ref} \
+            {params.extra} \
+            -V {input.vcf} \
+            -O {output.vcf} \
+            > {log} 2>&1
+        """

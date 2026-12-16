@@ -2,6 +2,8 @@
 
 本页假定已按[安装指南](../installation/index.md)获取代码、可用的 `ParaChrSNP.sif`，并安装宿主机 Snakemake 与 Singularity/Apptainer。请在仓库根目录执行命令。此示例使用完整的 `config.test.yaml`，**不要从页面中截取少量 YAML 字段另存为配置**。
 
+本例默认使用 GATK。需要切换到 DeepVariant 时，完成前三步并装好 GLnexus，再按 [DeepVariant 教程](../usage/deepvariant.md)准备镜像和配置。
+
 ## 1. 下载并解压示例数据
 
 下载拟南芥示例压缩包。

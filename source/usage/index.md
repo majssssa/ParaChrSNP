@@ -181,7 +181,11 @@ because the index formats are different.
 
 ## Chromosome-wise variant calling
 
-GATK HaplotypeCaller runs independently for every sample and chromosome:
+Choose `params.variant_caller: deepvariant` to use the
+[DeepVariant and GLnexus guide](deepvariant.md). It requires a separate image
+and writes indexed VCFs and gVCFs under `gvcf/deepvariant/`.
+
+By default GATK HaplotypeCaller runs independently for every sample and chromosome.
 
 ```text
 gvcf/{sample}.{chromosome}.g.vcf.gz
@@ -192,7 +196,7 @@ nodes without requiring one chromosome to wait for another.
 
 ## Joint-calling methods
 
-Select the strategy with `params.joint_calling.method`.
+Select the strategy with `params.joint_calling.method`. DeepVariant requires GLnexus. GATK supports all three methods.
 
 ### GenomicsDB
 
@@ -240,7 +244,7 @@ usually less attractive for large cohorts than GenomicsDB or GLnexus.
 
 ## SNP and INDEL filtering
 
-SNPs and INDELs are selected separately and processed with GATK hard filters.
+GenomicsDB and CombineGVCFs runs apply these GATK hard filters after selecting SNPs and INDELs separately.
 Any condition joined by `||` is sufficient to mark a site as low quality.
 
 ### SNP thresholds
@@ -311,6 +315,7 @@ Sample identifiers must match those in `samples` and the VCF header.
 :maxdepth: 1
 :caption: Detailed usage
 
+deepvariant
 optional_modules
 full_configuration
 downstream

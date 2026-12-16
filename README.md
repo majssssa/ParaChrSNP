@@ -1,7 +1,7 @@
 # ParaChrSNP
 
-Current release: **v0.1.2**. Existing cohort VCFs can enter population-genomic
-analyses directly through `Snakefile.downstream`.
+Current release **v0.2.0** adds [DeepVariant + GLnexus](source/usage/deepvariant.md)
+for paired FASTQ or deduplicated BAM input. [中文教程](source_zh/usage/deepvariant.md)
 
 [![Documentation Status](https://readthedocs.org/projects/parachrsnp/badge/?version=latest)](https://parachrsnp.readthedocs.io/en/latest/)
 [![Snakemake](https://img.shields.io/badge/workflow-Snakemake-039475)](https://snakemake.github.io/)
@@ -9,8 +9,8 @@ analyses directly through `Snakefile.downstream`.
 
 ParaChrSNP is a containerized Snakemake workflow for chromosome-wise SNP and
 INDEL discovery from paired-end resequencing data. It connects read quality
-control, alignment, duplicate removal, GATK variant calling, cohort joint
-calling, hard filtering, format conversion, annotation, and optional
+control, alignment, duplicate removal, GATK or DeepVariant calling, cohort joint
+calling, filtering, format conversion, annotation, and optional
 population-genomic analyses in a reproducible workflow.
 
 > Installation, container download, complete configuration, quick-start
@@ -38,9 +38,18 @@ legacy `bwa`) and three joint-calling modes (GATK GenomicsDB,
 SAMtools to produce sorted, duplicate-removed BAM files without storing a
 large intermediate SAM file.
 
+## Choosing a caller
+
+The default is GATK HaplotypeCaller. For DeepVariant, prepare the separate
+DeepVariant CPU image and `scripts/glnexus_cli`, then set
+`params.variant_caller` to `deepvariant` in `config.test.yaml`. Keep
+`params.joint_calling.method` set to `glnexus`. The WGS and WES models select
+their matching GLnexus presets. See the [step-by-step guide](source/usage/deepvariant.md)
+for installation, input requirements and result checks.
+
 ## Main features
 
-- Per-sample, per-chromosome parallel GATK HaplotypeCaller execution.
+- Per-sample, per-chromosome parallel GATK HaplotypeCaller or DeepVariant execution.
 - GenomicsDB, GLnexus, and legacy CombineGVCFs joint-calling modes.
 - Containerized execution with Singularity or Apptainer.
 - Configurable GATK hard filtering for SNPs and INDELs.
@@ -56,7 +65,7 @@ large intermediate SAM file.
 
 ## Performance
 
-The following wall-clock times were recorded using 64 CPU cores and 512 GB
+The following GATK workflow wall-clock times were recorded using 64 CPU cores and 512 GB
 RAM. Runtime is reported in minutes.
 
 | Species | Genome size | 10× | 30× | 50× | 100× |
@@ -71,6 +80,12 @@ selected joint-calling method, enabled optional modules, and available CPU and
 memory resources.
 
 ## Changelog
+
+### v0.2.0
+
+- Added DeepVariant WGS and WES with chromosome-wise GLnexus joint calling.
+- Added caller selection to the web interface and caller details to run reports.
+- Added indexed output verification and English and Chinese tutorials.
 
 ### v0.1.2
 

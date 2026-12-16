@@ -1,5 +1,11 @@
 # Web interface
 
+Under **Variant Caller**, keep GATK HaplotypeCaller + GenomicsDB or choose
+**DeepVariant + GLnexus**. Keep the main image in **Container Image**. Set the
+separate **DeepVariant Image**, **Model** (WGS or WES) and **Threads per job**.
+Install `scripts/glnexus_cli` first. See the [DeepVariant guide](../usage/deepvariant.md).
+Use the command line for BAM input.
+
 ParaChrSNP includes a lightweight server-side web console for configuring,
 starting, and monitoring the Snakemake workflow. It is intended for users who
 prefer selecting files and analysis modules in a browser instead of editing
